@@ -1,6 +1,10 @@
 # Paperwise — Research Paper Intelligence Copilot
 
-एक ही Vercel frontend पर PDF library, cited search, comparison और literature review चलाएँ। अलग server, API key, Redis या Python install की ज़रूरत नहीं है।
+PDF library, search, comparison aur literature review aik hi Vercel frontend mein chaltay hain. Separate backend ki zaroorat nahi.
+
+**[RAG flowchart, code map aur Roman Urdu guide](docs/architecture.md)**
+
+For semantic RAG, choose Settings → Select both AI models → Save. Keep Hybrid enabled. See File & index details → Inspect chunks and review the Trace under an answer. New workspaces initially use a small offline index and extractive quotes so the first visit does not automatically download AI weights.
 
 ## Run locally
 
@@ -32,22 +36,22 @@ Open the localhost URL printed by Vite. For the production version run `npm run 
 
 ## What runs where
 
-| Area | Implementation in this edition |
-| --- | --- |
-| UI | React, Vite, TypeScript, bundled fonts and icons. Static HTTPS hosting. |
-| Import | File signature, MIME, extension and size checks. SHA-256 duplicate detection per workspace. Serial Web Worker jobs with a two-minute timeout, visible retry and resume after a reload. PDF.js page extraction. |
-| State | IndexedDB stores workspace records, versioned indexes and originals under random IDs. Browser data stays tied to that browser profile and site origin. |
-| Retrieval | Page chunks with overlap. Normalized 384-dimensional hashed word features, keyword matching and reciprocal rank fusion with constant 60. Bounded overlap reranking and evidence thresholds. One rewrite, followed by citations or abstention. |
-| Generation | Default replies are selected verbatim excerpts. References are checked against the scoped page and chunk. Question planning, grading and tracing use TypeScript functions. Extracted fields use Zod and page links. |
-| Optional models | Enable MiniLM and FLAN-T5 small in Settings. First use needs internet for model downloads from Hugging Face and may fetch ONNX runtime assets. Browser inference invokes no tools. No model keys. Up to 600 chunks are encoded on demand per query. Failed model loads fall back to built-in search. Generated text is a draft and may misstate evidence. |
-| Storage lifecycle | Deleting a paper removes its local original, metadata, passages and related chats. History can be deleted separately. Keep original PDFs outside the app and export drafts before changing selections or leaving review. Clear site data to reset the entire demo. Use one active tab per site to avoid conflicting edits. |
-| Operations | Timings, queue and usage are browser measurements. Retrieval time includes planning, local model loading where enabled and the staged UI delay. No centralized monitoring or server logs. |
+| Area              | Implementation in this edition                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI                | React, Vite, TypeScript, bundled fonts and icons. Static HTTPS hosting.                                                                                                                                                                                                                                                                                                                                                                 |
+| Import            | File signature, MIME, extension and size checks. SHA-256 duplicate detection per workspace. Serial Web Worker jobs with a two-minute timeout, visible retry and resume after a reload. PDF.js page extraction.                                                                                                                                                                                                                          |
+| State             | IndexedDB stores workspace records, versioned indexes and originals under random IDs. Browser data stays tied to that browser profile and site origin.                                                                                                                                                                                                                                                                                  |
+| Retrieval         | Page chunks with overlap. Normalized 384-dimensional hashed word features, keyword matching and reciprocal rank fusion with constant 60. Bounded overlap reranking and evidence thresholds. One rewrite, followed by citations or abstention.                                                                                                                                                                                           |
+| Generation        | Default replies are selected verbatim excerpts. References are checked against the scoped page and chunk. Question planning, grading and tracing use TypeScript functions. Extracted fields use Zod and page links.                                                                                                                                                                                                                     |
+| Optional models   | Enable MiniLM and FLAN-T5 small in Settings. First use needs internet for model downloads from Hugging Face and uses the bundled ONNX runtime. Browser inference invokes no tools. No model keys. MiniLM document vectors are encoded in batches and persisted per workspace and document. Unchanged papers reuse stored vectors. Failed model loads fall back to built-in search. Generated text is a draft and may misstate evidence. |
+| Storage lifecycle | Deleting a paper removes its local original, metadata, passages and related chats. History can be deleted separately. Keep original PDFs outside the app and export drafts before changing selections or leaving review. Clear site data to reset the entire demo. Use one active tab per site to avoid conflicting edits.                                                                                                              |
+| Operations        | Timings, queue and usage are browser measurements. Retrieval time includes planning, local model loading where enabled and MiniLM indexing of uncached papers. No centralized monitoring or server logs.                                                                                                                                                                                                                                |
 
 ## Evaluation and limitations
 
-In the UI choose Evaluations → Run evaluation. Version 1 uses 22 fixed checks in samples.ts. There are 19 retrieval queries including one comparison, two unknowns and an empty-scope test. Recall@K averages the fraction of expected paper/page pairs present. MRR uses the first correct rank. Citation validity checks quote existence, and abstention measures empty responses for the three negative cases. The empty-scope test exercises retrieval only. It is not an authentication test. The comparison and conflict checks use illustrative material. Sample source validity does not measure factual correctness or human-rated faithfulness.
+In the UI choose Evaluations → Run evaluation. Version 1 uses 22 fixed checks in src/data/samples.ts. There are 19 retrieval queries including one comparison, two unknowns and an empty-scope test. Recall@K averages the fraction of expected paper/page pairs present. MRR uses the first correct rank. Citation validity checks quote existence, and abstention measures empty responses for the three negative cases. The empty-scope test exercises retrieval only. It is not an authentication test. The comparison and conflict checks use illustrative material. Sample source validity does not measure factual correctness or human-rated faithfulness.
 
-A local production-browser run with hybrid retrieval and reranking at K=5 measured 94.7% recall, 94.7% MRR, 100% citation validity and 100% abstention. The missed query concerns parallelism. Use your own reviewed references for further validation. Unit tests cover chunking, scope, citations, prompt-like text, empty extractions and disagreement.
+Run the sample evaluation to inspect recall, MRR, citation validity and abstention on this build. The fixed fixtures use the hash baseline. Browser tests and unit tests also check persistent vectors, migration, isolation, evidence selection and re-indexing.
 
 ## Engineering boundary
 
@@ -56,5 +60,3 @@ This package implements the frontend-first option. Browser profiles offer no sec
 The specification's FastAPI routes, real multi-user authentication, server-enforced tenant isolation, centralized rate limits, durable workers, database migrations, server backups, Chroma, Redis, Ollama, LangGraph and Ragas would require additional infrastructure. No server services are included. The same library could later use a hosted API for shared access. Evaluate the authorization, backup, retention and model policies before such a migration.
 
 ![Desktop library](preview.png)
-
-
